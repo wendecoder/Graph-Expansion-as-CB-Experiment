@@ -63,33 +63,33 @@ object GraphOps:
   s: Vertex
   ): Graph =
     val isM = inSrc(m, g) // sources of edges into M
-    println(s"inSrc($m) = $isM")
     val otM = outTgt(m, g) // targets of edges out of M
-    println(s"outTgt($m) = $otM")
     val isF = inSrc(f, g) // sources of edges into F
-    println(s"inSrc($f) = $isF")
     val otF = outTgt(f, g) // targets of edges out of F
-    println(s"outTgt($f) = $otF")
 
     // Helper: anonymous binding for a resolved vertex
     def bind(v: Vertex): Binding =
       Binding(varName = "_anon", vertex = v, body = GNil)
 
-    // Build an edge set as a tensor of GEdgeAnon terms
-    def edgeTensor(srcs: Set[Vertex], tgt: Vertex): Graph =
+    // Build an edge set as a tensor of GEdgeNamed terms using original labels
+    def edgeTensor(srcs: Set[Vertex], tgt: Vertex, originalTgt: Vertex, g: Graph): Graph =
       srcs.foldLeft[Graph](GNil) { (acc, src) =>
-        GTensor(acc, GEdgeAnon(bind(src), bind(tgt)))
+        val label = edges(g).find(e => e.src == src && e.tgt == originalTgt).map(_.label).getOrElse(None)
+        val edgeGraph = if label.isDefined then GEdgeNamed(label.get, bind(src), bind(tgt)) else GEdgeAnon(bind(src), bind(tgt))
+        GTensor(acc, edgeGraph)
       }
 
-    def tensorFrom(src: Vertex, tgts: Set[Vertex]): Graph =
+    def tensorFrom(src: Vertex, tgts: Set[Vertex], originalSrc: Vertex, g: Graph): Graph =
       tgts.foldLeft[Graph](GNil) { (acc, tgt) =>
-        GTensor(acc, GEdgeAnon(bind(src), bind(tgt)))
-    }
+        val label = edges(g).find(e => e.src == originalSrc && e.tgt == tgt).map(_.label).getOrElse(None)
+        val edgeGraph = if label.isDefined then GEdgeNamed(label.get, bind(src), bind(tgt)) else GEdgeAnon(bind(src), bind(tgt))
+        GTensor(acc, edgeGraph)
+      }
 
-    val edgesIntoD = edgeTensor(isM, d) // inSrc(M) --> D
-    val edgesFromD = tensorFrom(d, otF) // D --> outTgt(F)
-    val edgesIntoS = edgeTensor(isF, s) // inSrc(F) --> S
-    val edgesFromS = tensorFrom(s, otM) // S --> outTgt(M)
+    val edgesIntoD = edgeTensor(isM, d, m, g) // inSrc(M) --> D
+    val edgesFromD = tensorFrom(d, otF, f, g) // D --> outTgt(F)
+    val edgesIntoS = edgeTensor(isF, s, f, g) // inSrc(F) --> S
+    val edgesFromS = tensorFrom(s, otM, m, g) // S --> outTgt(M)
 
     // Introduce D and S as vertices, then tensor all new edges
     val withD = GVertex(d, GNil)

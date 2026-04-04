@@ -45,11 +45,11 @@ object MettaGraphBuilder:
     graphFromTriples(loadTriples(path))
 
 
-@main def demoFromMetta(): Unit =
-  import GraphOps.*
+// @main def demoFromMetta(): Unit =
+//   import GraphOps.*
 
-  val path = "knowledge_graph.metta"
-  val g = MettaGraphBuilder.buildGraphFromFile(path)
+//   val path = "knowledge_graph.metta"
+//   val g = MettaGraphBuilder.buildGraphFromFile(path)
 
-  println(s"vertices = ${vertices(g).map(_.name)}")
-  println(s"edges = ${edges(g)}")
+//   println(s"vertices = ${vertices(g).map(_.name)}")
+//   println(s"edges = ${edges(g)}")

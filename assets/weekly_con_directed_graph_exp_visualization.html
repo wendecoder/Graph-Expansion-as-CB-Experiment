@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Knowledge Graph - Weakly Connected</title>
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Syne:wght@400;600;700;800&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #0a0e17;
+    --surface:   #111827;
+    --border:    #1e2d45;
+    --accent1:   #00e5ff;
+    --accent2:   #ff6b6b;
+    --accent3:   #a78bfa;
+    --accent4:   #34d399;
+    --text:      #e2e8f0;
+    --muted:     #64748b;
+    --node-r:    28;
+  }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    overflow: hidden;
+  }
+
+  #app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  header {
+    flex-shrink: 0;
+    padding: 18px 32px 14px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(17,24,39,0.85);
+    backdrop-filter: blur(12px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    z-index: 10;
+  }
+
+  .header-left h1 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.25rem;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+
+  .header-left span {
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .badges {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .badge {
+    padding: 4px 12px;
+    border-radius: 4px;
+    font-size: 0.65rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    border: 1px solid;
+  }
+  .badge.b1 { color: var(--accent1); border-color: var(--accent1); background: rgba(0,229,255,0.07); }
+  .badge.b2 { color: var(--accent3); border-color: var(--accent3); background: rgba(167,139,250,0.07); }
+  .badge.b3 { color: var(--accent4); border-color: var(--accent4); background: rgba(52,211,153,0.07); }
+
+  #canvas-wrap {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+  }
+
+  svg#graph {
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+  }
+  svg#graph:active { cursor: grabbing; }
+
+  /* tooltip */
+  #tooltip {
+    position: absolute;
+    pointer-events: none;
+    background: rgba(17,24,39,0.97);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent1);
+    padding: 10px 15px;
+    border-radius: 6px;
+    font-size: 0.72rem;
+    line-height: 1.7;
+    max-width: 240px;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+    z-index: 100;
+  }
+  #tooltip.visible { opacity: 1; }
+  #tooltip .t-label { color: var(--muted); font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.1em; }
+  #tooltip .t-val   { color: var(--accent1); font-weight: 500; }
+  #tooltip .t-pred  { color: var(--accent3); }
+
+  /* info panel */
+  #info-panel {
+    position: absolute;
+    bottom: 24px;
+    left: 24px;
+    background: rgba(17,24,39,0.92);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 0.68rem;
+    line-height: 2;
+    z-index: 10;
+    min-width: 200px;
+  }
+  #info-panel .pi-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.75rem;
+    color: var(--accent4);
+    margin-bottom: 6px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  #info-panel table { border-collapse: collapse; width: 100%; }
+  #info-panel td { padding: 1px 0; }
+  #info-panel td:first-child { color: var(--muted); padding-right: 14px; }
+  #info-panel td:last-child  { color: var(--text); font-weight: 500; }
+
+  #hint {
+    position: absolute;
+    bottom: 24px;
+    right: 24px;
+    color: var(--muted);
+    font-size: 0.62rem;
+    line-height: 1.9;
+    text-align: right;
+  }
+
+  /* node domain colors */
+  .node-Biology    { fill: #0ea5e9; }
+  .node-Medicine   { fill: #f43f5e; }
+  .node-Chemistry  { fill: #f59e0b; }
+  .node-Physics    { fill: #6366f1; }
+  .node-Mathematics{ fill: #8b5cf6; }
+  .node-Computing  { fill: #06b6d4; }
+  .node-Engineering{ fill: #10b981; }
+  .node-Ecology    { fill: #84cc16; }
+  .node-DataScience{ fill: #ec4899; }
+  .node-Ethics     { fill: #fb923c; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="header-left">
+      <h1>Knowledge Graph &mdash; Weakly Connected Directed</h1>
+      <span>Science &amp; Technology Domain / Force-Directed Layout</span>
+    </div>
+    <div class="badges">
+      <span class="badge b1">10 Nodes</span>
+      <span class="badge b2">30 Edges</span>
+      <span class="badge b3">Weakly Connected</span>
+    </div>
+  </header>
+
+  <div id="canvas-wrap">
+    <svg id="graph"></svg>
+    <div id="tooltip"></div>
+    <div id="info-panel">
+      <div class="pi-title">Graph Properties</div>
+      <table>
+        <tr><td>Type</td><td>Directed (Weakly Connected)</td></tr>
+        <tr><td>Nodes</td><td>10</td></tr>
+        <tr><td>Edges</td><td>30</td></tr>
+        <tr><td>Avg In-Degree</td><td>3.0</td></tr>
+        <tr><td>Avg Out-Degree</td><td>3.0</td></tr>
+      </table>
+    </div>
+    <div id="hint">
+      Drag nodes to reposition<br/>
+      Hover edges for predicates<br/>
+      Scroll to zoom &bull; Drag canvas to pan
+    </div>
+  </div>
+</div>
+
+<script>
+const nodes = [
+  { id: "Biology" },
+  { id: "Medicine" },
+  { id: "Chemistry" },
+  { id: "Physics" },
+  { id: "Mathematics" },
+  { id: "Computing" },
+  { id: "Engineering" },
+  { id: "Ecology" },
+  { id: "DataScience" },
+  { id: "Ethics" }
+];
+
+const triplets = [
+  { predicate:"informs",       source:"Biology",     target:"Medicine"     },
+  { predicate:"interacts_with",source:"Biology",     target:"Chemistry"    },
+  { predicate:"supports",      source:"Biology",     target:"Ecology"      },
+  { predicate:"explains",      source:"Chemistry",   target:"Biology"      },
+  { predicate:"contributes_to",source:"Chemistry",   target:"Medicine"     },
+  { predicate:"relies_on",     source:"Chemistry",   target:"Physics"      },
+  { predicate:"uses",          source:"Physics",     target:"Mathematics"  },
+  { predicate:"guides",        source:"Physics",     target:"Engineering"  },
+  { predicate:"models",        source:"Physics",     target:"Ecology"      },
+  { predicate:"formalizes",    source:"Mathematics", target:"Physics"      },
+  { predicate:"supports",      source:"Mathematics", target:"Computing"    },
+  { predicate:"strengthens",   source:"Mathematics", target:"DataScience"  },
+  { predicate:"enables",       source:"Computing",   target:"Engineering"  },
+  { predicate:"powers",        source:"Computing",   target:"DataScience"  },
+  { predicate:"simulates",     source:"Computing",   target:"Physics"      },
+  { predicate:"builds",        source:"Engineering", target:"Medicine"     },
+  { predicate:"applies",       source:"Engineering", target:"Physics"      },
+  { predicate:"impacts",       source:"Engineering", target:"Ecology"      },
+  { predicate:"protects",      source:"Medicine",    target:"Biology"      },
+  { predicate:"draws_on",      source:"Medicine",    target:"Chemistry"    },
+  { predicate:"monitors",      source:"Ecology",     target:"Biology"      },
+  { predicate:"influences",    source:"Ecology",     target:"Ethics"       },
+  { predicate:"supplies",      source:"Ecology",     target:"DataScience"  },
+  { predicate:"analyzes",      source:"DataScience", target:"Ecology"      },
+  { predicate:"optimizes",     source:"DataScience", target:"Medicine"     },
+  { predicate:"uses",          source:"DataScience", target:"Mathematics"  },
+  { predicate:"guides",        source:"Ethics",      target:"Engineering"  },
+  { predicate:"evaluates",     source:"Ethics",      target:"Medicine"     },
+  { predicate:"constrains",    source:"Ethics",      target:"DataScience"  },
+  { predicate:"shapes",        source:"Ethics",      target:"Ecology"      }
+];
+
+const links = triplets.map(t => ({ ...t }));
+
+const nodeColorMap = {
+  Biology:     "#0ea5e9",
+  Medicine:    "#f43f5e",
+  Chemistry:   "#f59e0b",
+  Physics:     "#6366f1",
+  Mathematics: "#8b5cf6",
+  Computing:   "#06b6d4",
+  Engineering: "#10b981",
+  Ecology:     "#84cc16",
+  DataScience: "#ec4899",
+  Ethics:      "#fb923c"
+};
+
+const svg = d3.select("#graph");
+const wrap = document.getElementById("canvas-wrap");
+const tooltip = document.getElementById("tooltip");
+
+let W = wrap.clientWidth, H = wrap.clientHeight;
+
+const g = svg.append("g").attr("class","root-g");
+
+svg.call(
+  d3.zoom().scaleExtent([0.3, 3])
+    .on("zoom", e => g.attr("transform", e.transform))
+);
+
+// Arrow markers per node color
+const defs = svg.append("defs");
+
+Object.entries(nodeColorMap).forEach(([name, color]) => {
+  defs.append("marker")
+    .attr("id", `arrow-${name}`)
+    .attr("viewBox","0 -5 10 10")
+    .attr("refX", 38)
+    .attr("refY", 0)
+    .attr("markerWidth", 7)
+    .attr("markerHeight", 7)
+    .attr("orient","auto")
+    .append("path")
+    .attr("d","M0,-5L10,0L0,5")
+    .attr("fill", color)
+    .attr("opacity", 0.85);
+});
+
+// Glow filter
+const filter = defs.append("filter").attr("id","glow");
+filter.append("feGaussianBlur").attr("stdDeviation","3.5").attr("result","coloredBlur");
+const feMerge = filter.append("feMerge");
+feMerge.append("feMergeNode").attr("in","coloredBlur");
+feMerge.append("feMergeNode").attr("in","SourceGraphic");
+
+// Background grid (subtle)
+const pat = defs.append("pattern")
+  .attr("id","grid")
+  .attr("width",40).attr("height",40)
+  .attr("patternUnits","userSpaceOnUse");
+pat.append("path")
+  .attr("d","M 40 0 L 0 0 0 40")
+  .attr("fill","none")
+  .attr("stroke","rgba(255,255,255,0.03)")
+  .attr("stroke-width","1");
+
+g.append("rect")
+  .attr("x",-3000).attr("y",-3000)
+  .attr("width",8000).attr("height",8000)
+  .attr("fill","url(#grid)");
+
+// Simulation
+const sim = d3.forceSimulation(nodes)
+  .force("link", d3.forceLink(links).id(d=>d.id).distance(160).strength(0.6))
+  .force("charge", d3.forceManyBody().strength(-700))
+  .force("center", d3.forceCenter(W/2, H/2))
+  .force("collide", d3.forceCollide(55))
+  .alphaDecay(0.025);
+
+// Edge groups
+const linkGroup = g.append("g").attr("class","links");
+const linkSel = linkGroup.selectAll("g.edge")
+  .data(links).join("g").attr("class","edge");
+
+const linkPath = linkSel.append("path")
+  .attr("fill","none")
+  .attr("stroke", d => nodeColorMap[d.source.id || d.source])
+  .attr("stroke-width", 1.6)
+  .attr("stroke-opacity", 0.55)
+  .attr("marker-end", d => `url(#arrow-${d.source.id || d.source})`)
+  .style("cursor","pointer")
+  .on("mouseenter", function(event, d) {
+    d3.select(this)
+      .attr("stroke-opacity", 1)
+      .attr("stroke-width", 2.8);
+    showTooltip(event,
+      `<span class="t-label">Subject</span><br/><span class="t-val">${d.source.id || d.source}</span><br/>
+       <span class="t-label">Predicate</span><br/><span class="t-pred">${d.predicate}</span><br/>
+       <span class="t-label">Object</span><br/><span class="t-val">${d.target.id || d.target}</span>`
+    );
+  })
+  .on("mousemove", moveTooltip)
+  .on("mouseleave", function() {
+    d3.select(this)
+      .attr("stroke-opacity", 0.55)
+      .attr("stroke-width", 1.6);
+    hideTooltip();
+  });
+
+// Node groups
+const nodeGroup = g.append("g").attr("class","nodes");
+const nodeSel = nodeGroup.selectAll("g.node")
+  .data(nodes).join("g").attr("class","node")
+  .style("cursor","pointer")
+  .call(
+    d3.drag()
+      .on("start", (e,d) => { if(!e.active) sim.alphaTarget(0.3).restart(); d.fx=d.x; d.fy=d.y; })
+      .on("drag",  (e,d) => { d.fx=e.x; d.fy=e.y; })
+      .on("end",   (e,d) => { if(!e.active) sim.alphaTarget(0); d.fx=null; d.fy=null; })
+  );
+
+// Outer ring
+nodeSel.append("circle")
+  .attr("r", 34)
+  .attr("fill","none")
+  .attr("stroke", d => nodeColorMap[d.id])
+  .attr("stroke-width", 1.2)
+  .attr("stroke-opacity", 0.35)
+  .attr("stroke-dasharray","4 3");
+
+// Glow circle
+nodeSel.append("circle")
+  .attr("r", 28)
+  .attr("fill", d => nodeColorMap[d.id])
+  .attr("opacity", 0.18)
+  .attr("filter","url(#glow)");
+
+// Main circle
+nodeSel.append("circle")
+  .attr("r", 26)
+  .attr("fill", d => `${nodeColorMap[d.id]}22`)
+  .attr("stroke", d => nodeColorMap[d.id])
+  .attr("stroke-width", 2)
+  .attr("stroke-opacity", 0.9);
+
+// Label
+nodeSel.append("text")
+  .attr("text-anchor","middle")
+  .attr("dy","0.36em")
+  .attr("fill", d => nodeColorMap[d.id])
+  .attr("font-family","'Syne', sans-serif")
+  .attr("font-weight","700")
+  .attr("font-size","7.5px")
+  .attr("letter-spacing","0.04em")
+  .text(d => d.id.replace("DataScience","DataSci").replace("Mathematics","Math").replace("Engineering","Engrng"));
+
+// Sub-label (full name below)
+nodeSel.append("text")
+  .attr("text-anchor","middle")
+  .attr("dy","38px")
+  .attr("fill", d => nodeColorMap[d.id])
+  .attr("font-family","'DM Mono', monospace")
+  .attr("font-size","7px")
+  .attr("font-weight","300")
+  .attr("opacity", 0.75)
+  .text(d => d.id);
+
+// Hover
+nodeSel
+  .on("mouseenter", function(event, d) {
+    d3.select(this).select("circle:nth-child(3)")
+      .attr("fill", d => `${nodeColorMap[d.id]}55`)
+      .attr("stroke-width", 3);
+    const inDeg  = links.filter(l => (l.target.id||l.target) === d.id).length;
+    const outDeg = links.filter(l => (l.source.id||l.source) === d.id).length;
+    showTooltip(event,
+      `<span class="t-label">Node</span><br/><span class="t-val">${d.id}</span><br/>
+       <span class="t-label">In-Degree</span><br/><span class="t-pred">${inDeg}</span><br/>
+       <span class="t-label">Out-Degree</span><br/><span class="t-val">${outDeg}</span>`
+    );
+  })
+  .on("mousemove", moveTooltip)
+  .on("mouseleave", function(event, d) {
+    d3.select(this).select("circle:nth-child(3)")
+      .attr("fill", d => `${nodeColorMap[d.id]}22`)
+      .attr("stroke-width", 2);
+    hideTooltip();
+  });
+
+function showTooltip(event, html) {
+  tooltip.innerHTML = html;
+  tooltip.classList.add("visible");
+  moveTooltip(event);
+}
+function moveTooltip(event) {
+  const rect = wrap.getBoundingClientRect();
+  let x = event.clientX - rect.left + 16;
+  let y = event.clientY - rect.top  + 16;
+  if(x + 250 > W) x -= 260;
+  if(y + 120 > H) y -= 120;
+  tooltip.style.left = x + "px";
+  tooltip.style.top  = y + "px";
+}
+function hideTooltip() { tooltip.classList.remove("visible"); }
+
+// Curved paths for multi-edges
+function buildPath(d) {
+  const sx = d.source.x, sy = d.source.y;
+  const tx = d.target.x, ty = d.target.y;
+
+  // Count parallel edges
+  const sameDir = links.filter(l =>
+    (l.source.id||l.source) === (d.source.id||d.source) &&
+    (l.target.id||l.target) === (d.target.id||d.target)
+  );
+  const bothDir = links.filter(l =>
+    (l.source.id||l.source) === (d.target.id||d.target) &&
+    (l.target.id||l.target) === (d.source.id||d.source)
+  );
+
+  const idx = sameDir.indexOf(d);
+  let curvature = (bothDir.length > 0 ? 0.35 : 0) + idx * 0.22;
+
+  if(curvature === 0 && sameDir.length === 1 && bothDir.length === 0) {
+    return `M${sx},${sy} L${tx},${ty}`;
+  }
+
+  const dx = tx - sx, dy = ty - sy;
+  const dr = Math.sqrt(dx*dx + dy*dy) / (curvature + 0.5);
+  return `M${sx},${sy} A${dr},${dr} 0 0,1 ${tx},${ty}`;
+}
+
+sim.on("tick", () => {
+  linkPath.attr("d", d => buildPath(d));
+  nodeSel.attr("transform", d => `translate(${d.x},${d.y})`);
+});
+
+// Resize
+window.addEventListener("resize", () => {
+  W = wrap.clientWidth; H = wrap.clientHeight;
+  sim.force("center", d3.forceCenter(W/2, H/2)).alpha(0.3).restart();
+});
+</script>
+</body>
+</html>

@@ -2,3 +2,7 @@
 .metals/
 .scala-build/
 .vscode/
+experiments/.bsp/
+experiments/.scala-build/
+src/.bsp/
+src/.scala-build/

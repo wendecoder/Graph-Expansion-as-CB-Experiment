@@ -1,0 +1,104 @@
+
+--- Pass 1 expansion step 1: Biology -> Medicine ---
+new nodes (2): tensor(Biology,Medicine), tensor(Medicine,Biology)
+new edges (13):
+  tensor(Biology,Medicine) -[draws_on]-> Chemistry
+  tensor(Medicine,Biology) -[informs]-> Medicine
+  Biology -[informs]-> tensor(Medicine,Biology)
+  tensor(Biology,Medicine) -[protects]-> Biology
+  Medicine -[protects]-> tensor(Biology,Medicine)
+  Chemistry -[contributes_to]-> tensor(Medicine,Biology)
+  tensor(Medicine,Biology) -[supports]-> Ecology
+  Ethics -[evaluates]-> tensor(Medicine,Biology)
+  Ecology -[monitors]-> tensor(Biology,Medicine)
+  DataScience -[optimizes]-> tensor(Medicine,Biology)
+  tensor(Medicine,Biology) -[interacts_with]-> Chemistry
+  Chemistry -[explains]-> tensor(Biology,Medicine)
+  Engineering -[builds]-> tensor(Medicine,Biology)
+
+--- Pass 1 expansion step 2: Chemistry -> Ecology ---
+new nodes (2): tensor(Ecology,Chemistry), tensor(Chemistry,Ecology)
+new edges (19):
+  Ethics -[shapes]-> tensor(Ecology,Chemistry)
+  tensor(Biology,Medicine) -[draws_on]-> tensor(Chemistry,Ecology)
+  tensor(Ecology,Chemistry) -[contributes_to]-> tensor(Medicine,Biology)
+  Biology -[supports]-> tensor(Ecology,Chemistry)
+  Biology -[interacts_with]-> tensor(Chemistry,Ecology)
+  tensor(Chemistry,Ecology) -[supplies]-> DataScience
+  tensor(Ecology,Chemistry) -[contributes_to]-> Medicine
+  tensor(Chemistry,Ecology) -[monitors]-> tensor(Biology,Medicine)
+  tensor(Medicine,Biology) -[interacts_with]-> tensor(Chemistry,Ecology)
+  tensor(Ecology,Chemistry) -[relies_on]-> Physics
+  Physics -[models]-> tensor(Ecology,Chemistry)
+  tensor(Medicine,Biology) -[supports]-> tensor(Ecology,Chemistry)
+  tensor(Ecology,Chemistry) -[explains]-> Biology
+  Engineering -[impacts]-> tensor(Ecology,Chemistry)
+  DataScience -[analyzes]-> tensor(Ecology,Chemistry)
+  tensor(Chemistry,Ecology) -[influences]-> Ethics
+  tensor(Chemistry,Ecology) -[monitors]-> Biology
+  Medicine -[draws_on]-> tensor(Chemistry,Ecology)
+  tensor(Ecology,Chemistry) -[explains]-> tensor(Biology,Medicine)
+
+--- Pass 1 expansion step 3: Physics -> Engineering ---
+new nodes (2): tensor(Engineering,Physics), tensor(Physics,Engineering)
+new edges (17):
+  Engineering -[applies]-> tensor(Physics,Engineering)
+  tensor(Engineering,Physics) -[models]-> tensor(Ecology,Chemistry)
+  tensor(Ecology,Chemistry) -[relies_on]-> tensor(Physics,Engineering)
+  Ethics -[guides]-> tensor(Engineering,Physics)
+  Mathematics -[formalizes]-> tensor(Physics,Engineering)
+  tensor(Physics,Engineering) -[builds]-> Medicine
+  Computing -[simulates]-> tensor(Physics,Engineering)
+  tensor(Engineering,Physics) -[uses]-> Mathematics
+  Chemistry -[relies_on]-> tensor(Physics,Engineering)
+  tensor(Physics,Engineering) -[applies]-> Physics
+  tensor(Engineering,Physics) -[guides]-> Engineering
+  tensor(Physics,Engineering) -[impacts]-> Ecology
+  Computing -[enables]-> tensor(Engineering,Physics)
+  tensor(Physics,Engineering) -[builds]-> tensor(Medicine,Biology)
+  tensor(Physics,Engineering) -[impacts]-> tensor(Ecology,Chemistry)
+  Physics -[guides]-> tensor(Engineering,Physics)
+  tensor(Engineering,Physics) -[models]-> Ecology
+
+--- Pass 1 expansion step 4: Mathematics -> Computing ---
+new nodes (2): tensor(Mathematics,Computing), tensor(Computing,Mathematics)
+new edges (13):
+  tensor(Computing,Mathematics) -[formalizes]-> tensor(Physics,Engineering)
+  tensor(Mathematics,Computing) -[enables]-> Engineering
+  tensor(Engineering,Physics) -[uses]-> tensor(Mathematics,Computing)
+  tensor(Computing,Mathematics) -[supports]-> Computing
+  Mathematics -[supports]-> tensor(Computing,Mathematics)
+  tensor(Computing,Mathematics) -[formalizes]-> Physics
+  tensor(Mathematics,Computing) -[enables]-> tensor(Engineering,Physics)
+  DataScience -[uses]-> tensor(Mathematics,Computing)
+  tensor(Computing,Mathematics) -[strengthens]-> DataScience
+  tensor(Mathematics,Computing) -[powers]-> DataScience
+  tensor(Mathematics,Computing) -[simulates]-> Physics
+  Physics -[uses]-> tensor(Mathematics,Computing)
+  tensor(Mathematics,Computing) -[simulates]-> tensor(Physics,Engineering)
+
+--- Pass 1 expansion step 5: DataScience -> Ethics ---
+new nodes (2): tensor(DataScience,Ethics), tensor(Ethics,DataScience)
+new edges (22):
+  tensor(DataScience,Ethics) -[constrains]-> DataScience
+  Computing -[powers]-> tensor(DataScience,Ethics)
+  tensor(DataScience,Ethics) -[shapes]-> Ecology
+  tensor(DataScience,Ethics) -[guides]-> tensor(Engineering,Physics)
+  Ethics -[constrains]-> tensor(DataScience,Ethics)
+  tensor(Ethics,DataScience) -[optimizes]-> tensor(Medicine,Biology)
+  tensor(Chemistry,Ecology) -[influences]-> tensor(Ethics,DataScience)
+  tensor(DataScience,Ethics) -[guides]-> Engineering
+  tensor(Chemistry,Ecology) -[supplies]-> tensor(DataScience,Ethics)
+  tensor(DataScience,Ethics) -[evaluates]-> Medicine
+  tensor(Computing,Mathematics) -[strengthens]-> tensor(DataScience,Ethics)
+  Ecology -[influences]-> tensor(Ethics,DataScience)
+  tensor(Ethics,DataScience) -[analyzes]-> Ecology
+  tensor(Ethics,DataScience) -[analyzes]-> tensor(Ecology,Chemistry)
+  tensor(Ethics,DataScience) -[uses]-> Mathematics
+  tensor(Ethics,DataScience) -[optimizes]-> Medicine
+  tensor(Ethics,DataScience) -[uses]-> tensor(Mathematics,Computing)
+  tensor(Mathematics,Computing) -[powers]-> tensor(DataScience,Ethics)
+  Mathematics -[strengthens]-> tensor(DataScience,Ethics)
+  tensor(DataScience,Ethics) -[evaluates]-> tensor(Medicine,Biology)
+  Ecology -[supplies]-> tensor(DataScience,Ethics)
+  tensor(DataScience,Ethics) -[shapes]-> tensor(Ecology,Chemistry)
