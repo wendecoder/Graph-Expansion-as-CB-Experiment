@@ -17,13 +17,13 @@ The diameter change is interpreted as blended concepts creating bridges between 
 - **Description**: Expands a strongly connected directed graph with 10 vertices and 30 edges.
 - **How it works**: Performs multiple passes of expansions using initial pairs, then cascades to new vertices from each pass.
 - **Expected Result**: Decrement in diameter, indicating better connectivity and concept blending.
-- **Assets**: <a href="assets/strongly_con_directed_graph_visualization.html" target="_blank">View Experiment 1 Visualization</a> - Interactive visualization of the graph structure.
+- **Assets**: Download `assets/strongly_con_directed_graph_visualization.html` and open it in a browser to watch the interactive visualization. This file uses D3 and works best in a normal browser environment.
 
 ### Experiment 2: Weakly Connected Graph Expansion
 - **Description**: Expands a weakly connected directed graph with 10 vertices and 30 edges.
 - **How it works**: Similar to Experiment 1, but on a graph with disconnected components.
 - **Expected Result**: Potential diameter reduction or increase in max finite paths, showing bridging effects.
-- **Assets**: <a href="assets/weekly_con_directed_graph_exp_visualization.html" target="_blank">View Experiment 2 Visualization</a> - Visualization of the weakly connected graph expansions.
+- **Assets**: Download `assets/weekly_con_directed_graph_exp_visualization.html` and open it in a browser to watch the interactive visualization.
 
 ## Upcoming Experiments
 
